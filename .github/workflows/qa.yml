@@ -1,0 +1,99 @@
+name: QA
+
+# Builds the Job Tracker from its own repository, starts it with a real PostgreSQL database,
+# then runs the API, security, UI and load tests against it, the way a QA pipeline tests a release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 13 * * 1"   # weekly, to catch changes in the app or the test tools
+  workflow_dispatch:
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: jobtracker
+          POSTGRES_USER: jobtracker
+          POSTGRES_PASSWORD: jobtracker
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobtracker -d jobtracker"
+          --health-interval 5s --health-retries 10
+
+    steps:
+      - name: Check out the test suite
+        uses: actions/checkout@v5
+
+      - name: Check out the app under test
+        uses: actions/checkout@v5
+        with:
+          repository: PukarPuri17/job-tracker
+          path: app
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: app/backend/pom.xml
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Build and start the back end
+        working-directory: app/backend
+        run: |
+          ./mvnw -B -q package -DskipTests
+          nohup java -jar target/*.jar > ../backend.log 2>&1 &
+
+      - name: Build and start the front end (proxies /api to the back end)
+        working-directory: app/frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npm run preview -- --port 5173 --strictPort > ../frontend.log 2>&1 &
+
+      - name: Install test tools
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5173/api/auth/me && exit 0
+            sleep 2
+          done
+          echo "App did not start"; tail -50 app/backend.log; exit 1
+
+      - name: API and security tests
+        run: pytest -m api --html=reports/api.html --self-contained-html
+
+      - name: UI tests (Playwright, Chromium)
+        run: pytest -m ui --browser chromium --tracing retain-on-failure --html=reports/ui.html --self-contained-html
+
+      - name: Load test (Locust, 15 users, 30 s)
+        run: locust -f load/locustfile.py --headless -u 15 -r 5 -t 30s --host http://localhost:5173 --html reports/load.html --only-summary
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: qa-reports
+          path: |
+            reports/
+            test-results/
+            app/backend.log

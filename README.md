@@ -1,5 +1,7 @@
 # Job Tracker QA Suite
 
+[![QA](https://github.com/PukarPuri17/job-tracker-qa/actions/workflows/qa.yml/badge.svg)](https://github.com/PukarPuri17/job-tracker-qa/actions/workflows/qa.yml)
+
 Black-box test automation for my [Job Application Tracker](https://github.com/PukarPuri17/job-tracker)
 (Spring Boot + React): API tests, end-to-end browser tests and a load test, written the way a QA engineer
 tests an application from the outside, without touching its code.
@@ -28,6 +30,13 @@ tests an application from the outside, without touching its code.
 - **73 / 73 passing** (59 API, 14 UI) against the fixed app.
 - **Load test:** 1,116 requests, 0 failures, p95 55 ms, ~19 requests/s. Sign-up is the slowest call (~230 ms)
   by design: BCrypt password hashing is deliberately slow to make password cracking expensive.
+
+## Continuous testing
+
+[`.github/workflows/qa.yml`](.github/workflows/qa.yml) runs on every push and weekly. It checks out the
+Job Tracker from its own repository, builds it, starts it with a real PostgreSQL database, then runs the
+API, security, UI and load tests. HTML reports (and Playwright traces for any failed UI test) are saved
+as a downloadable artifact on each run.
 
 ## Design choices
 
