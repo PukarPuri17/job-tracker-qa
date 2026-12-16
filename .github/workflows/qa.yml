@@ -85,6 +85,9 @@ jobs:
       - name: UI tests (Playwright, Chromium)
         run: pytest -m ui --browser chromium --tracing retain-on-failure --html=reports/ui.html --self-contained-html
 
+      - name: Let the sign-in limit reset (30 sign-ups, one back every 2 s)
+        run: sleep 60
+
       - name: Load test (Locust, 15 users, 30 s)
         run: locust -f load/locustfile.py --headless -u 15 -r 5 -t 30s --host http://localhost:5173 --html reports/load.html --only-summary
 

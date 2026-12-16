@@ -11,7 +11,7 @@ class TrackerPage:
         self.status = self.form.locator("select")
         self.location = self.form.get_by_placeholder("Minneapolis, MN")
         self.job_url = self.form.get_by_placeholder("https://...")
-        self.notes = self.form.locator("textarea")
+        self.notes = self.form.get_by_label("Notes")
         self.list = page.get_by_role("list", name="Applications")
         self.empty_message = page.get_by_text("No applications here yet.")
         self.sign_out_button = page.get_by_role("button", name="Sign out")

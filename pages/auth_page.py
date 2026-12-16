@@ -1,4 +1,6 @@
 """Page object for the sign-in / create-account screen."""
+import re
+
 from playwright.sync_api import Page, expect
 
 
@@ -26,12 +28,21 @@ class AuthPage:
         self.name.fill(name)
         self.email.fill(email)
         self.password.fill(password)
-        self.page.get_by_role("button", name="Create account").click()
+        self._submit("Create account")
 
     def sign_in(self, email: str, password: str) -> None:
         self.email.fill(email)
         self.password.fill(password)
-        self.page.get_by_role("button", name="Sign in").click()
+        self._submit("Sign in")
+
+    def _submit(self, button: str) -> None:
+        """Submits the form, and again after the wait the app asks for if its sign-in limit was reached."""
+        for _ in range(5):
+            with self.page.expect_response(re.compile(r"/api/auth/(login|register)$")) as info:
+                self.page.get_by_role("button", name=button).click()
+            if info.value.status != 429:
+                return
+            self.page.wait_for_timeout(int(info.value.headers["retry-after"]) * 1000)
 
     def error(self):
         return self.page.get_by_role("alert")

@@ -7,6 +7,7 @@ state-changing request, exactly as the React front end does. Tests can also turn
 from __future__ import annotations
 
 import os
+import time
 import uuid
 
 import requests
@@ -33,7 +34,13 @@ class JobTrackerClient:
         token = self.session.cookies.get("XSRF-TOKEN")
         if self.send_csrf and method.upper() != "GET" and token:
             headers["X-XSRF-TOKEN"] = token
-        return self.session.request(method, f"{self.base_url}{path}", headers=headers, timeout=15, **kwargs)
+        for _ in range(5):
+            response = self.session.request(method, f"{self.base_url}{path}", headers=headers, timeout=15, **kwargs)
+            if response.status_code != 429:
+                break
+            # The app limits sign-ins per IP address, and every test signs up from the same one.
+            time.sleep(int(response.headers["Retry-After"]))
+        return response
 
     def get(self, path, **kw): return self.request("GET", path, **kw)
     def post(self, path, **kw): return self.request("POST", path, **kw)
