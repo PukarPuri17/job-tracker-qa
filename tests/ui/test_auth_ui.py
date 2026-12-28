@@ -39,8 +39,8 @@ def test_wrong_password_shows_an_error_and_stays_on_sign_in(tracker, page, crede
 def test_short_password_error_appears_under_the_password_field(page, base_url):
     auth = AuthPage(page).open(base_url)
     auth.register("Pukar", unique_email("ui"), "short")
-    expect(page.locator("label").filter(has_text="Password").get_by_role("alert")).to_have_text(
-        "must be 8 to 72 characters")
+    expect(auth.error()).to_have_text("Password must be 8 to 72 characters")
+    expect(auth.password).to_have_accessible_description("Password must be 8 to 72 characters")
 
 
 def test_session_survives_a_page_reload(tracker, page, credentials):

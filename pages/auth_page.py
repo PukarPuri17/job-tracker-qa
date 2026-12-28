@@ -19,7 +19,7 @@ class AuthPage:
         return self
 
     def switch_to_register(self) -> "AuthPage":
-        self.page.get_by_role("button", name="New here? Create an account").click()
+        self.page.get_by_role("button", name="Create an account").click()
         expect(self.register_form).to_be_visible()
         return self
 

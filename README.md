@@ -14,7 +14,7 @@ tests an application from the outside, without touching its code.
 |---|---|---|---|
 | API | pytest + requests | 59 | Sign-up/in/out, CRUD, validation and boundary values, error responses, sponsor lookup |
 | Security | pytest + requests | (part of API) | 401 when signed out, users cannot read/edit/delete each other's data (IDOR), CSRF token required, HttpOnly session cookie, session id changes at login, SQL-injection and XSS strings stored safely, no stack traces in errors |
-| UI end to end | Playwright (page objects) | 14 | Sign-up, sign-in, sign-out, adding, filtering, changing status, deleting with confirmation, sponsor badge and live hint, field errors, XSS not executed in the page, phone-width layout |
+| UI end to end | Playwright (page objects) | 14 | Sign-up, sign-in, sign-out, adding, filtering, changing status, deleting with undo, sponsor badge and live hint, field errors, XSS not executed in the page, phone-width layout |
 | Load | Locust | 1 scenario | 25 concurrent users for 60 s with pass/fail thresholds (failure ratio ≤ 1%, p95 ≤ 800 ms) |
 
 ## Bugs found
